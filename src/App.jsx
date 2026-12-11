@@ -109,7 +109,7 @@ function AppShell() {
                 />
               }
             />
-            <Route path="/reports" element={<Reports />} />
+            <Route path="/reports" element={<Reports expenses={expenses} />} />
           </Routes>
         </main>
 
