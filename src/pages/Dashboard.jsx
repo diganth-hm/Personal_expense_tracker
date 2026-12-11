@@ -1,9 +1,7 @@
-import { getExpenses } from '../utils/storage'
 import { formatINR, formatDate } from '../utils/formatters'
 import { ReceiptText } from 'lucide-react'
 
-export default function Dashboard() {
-  const expenses = getExpenses()
+export default function Dashboard({ expenses = [] }) {
   const total = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0)
 
   const todayStr = new Date().toISOString().slice(0, 10)
@@ -45,7 +43,7 @@ export default function Dashboard() {
           <div className="empty-state">
             <ReceiptText size={32} className="empty-state-icon" aria-hidden="true" />
             <p className="empty-state-title">No expenses yet</p>
-            <p className="empty-state-text">Add your first expense from the Transactions page to see it here.</p>
+            <p className="empty-state-text">Add your first expense from the Add Expense button to see it here.</p>
           </div>
         ) : (
           <ul className="simple-list">
