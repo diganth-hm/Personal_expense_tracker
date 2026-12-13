@@ -4,6 +4,16 @@ export function formatINR(amount) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value)
 }
 
+export function formatINRCompact(amount) {
+  const value = Number(amount)
+  if (!Number.isFinite(value) || value === 0) return '₹0'
+  const compact = new Intl.NumberFormat('en-IN', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(value)
+  return `₹${compact}`
+}
+
 export function formatDate(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr + 'T00:00:00')
