@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "test": "node --test src/utils/expenseHelpers.test.js src/utils/storage.test.js",
+    "test": "node --test src/utils/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

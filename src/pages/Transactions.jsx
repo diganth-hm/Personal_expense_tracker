@@ -1,51 +1,51 @@
-import { useMemo, useState } from 'react'
-import { Pencil, Trash2, Search, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { Pencil, Trash2, Search, X, AlertTriangle } from 'lucide-react'
 import { formatINR, formatDate } from '../utils/formatters'
-import { CATEGORIES } from '../utils/expenseHelpers'
+import {
+  filterTransactions,
+  getCategoryOptions,
+  hasInvalidDateInput,
+  isInvalidDateRange,
+} from '../utils/transactionHelpers'
 
 export default function Transactions({ expenses = [], onEdit, onDelete }) {
   const [searchText, setSearchText] = useState('')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const searchRef = useRef(null)
 
-  const filtered = useMemo(() => {
-    const query = searchText.trim().toLowerCase()
-    let list = [...expenses]
+  const invalidRange = isInvalidDateRange(startDate, endDate)
+  const invalidDateInput = hasInvalidDateInput(startDate, endDate)
+  const dateError = invalidRange
+    ? 'Start date cannot be after end date.'
+    : invalidDateInput
+      ? 'Enter a valid start or end date.'
+      : ''
 
-    if (query) {
-      list = list.filter((e) => String(e.title || '').toLowerCase().includes(query))
-    }
+  const filtered = useMemo(
+    () =>
+      filterTransactions(expenses, {
+        searchText,
+        category: categoryFilter,
+        startDate,
+        endDate,
+      }),
+    [expenses, searchText, categoryFilter, startDate, endDate],
+  )
 
-    if (categoryFilter !== 'All') {
-      list = list.filter((e) => e.category === categoryFilter)
-    }
+  const categoryOptions = useMemo(() => getCategoryOptions(expenses), [expenses])
 
-    if (startDate && endDate && startDate > endDate) {
-      // Invalid range: show nothing gracefully
-      return []
-    }
-
-    if (startDate) {
-      list = list.filter((e) => typeof e.date === 'string' && e.date >= startDate)
-    }
-
-    if (endDate) {
-      list = list.filter((e) => typeof e.date === 'string' && e.date <= endDate)
-    }
-
-    list.sort((a, b) => (b.date || '').localeCompare(a.date || ''))
-    return list
-  }, [expenses, searchText, categoryFilter, startDate, endDate])
-
-  const hasFilters = searchText.trim() !== '' || categoryFilter !== 'All' || startDate !== '' || endDate !== ''
-  const invalidRange = Boolean(startDate && endDate && startDate > endDate)
+  const hasFilters =
+    searchText.trim() !== '' || categoryFilter !== 'All' || startDate !== '' || endDate !== ''
+  const hasExpenses = expenses.length > 0
 
   function clearFilters() {
     setSearchText('')
     setCategoryFilter('All')
     setStartDate('')
     setEndDate('')
+    searchRef.current?.focus()
   }
 
   return (
@@ -60,21 +60,27 @@ export default function Transactions({ expenses = [], onEdit, onDelete }) {
               <Search size={16} className="input-icon" aria-hidden="true" />
               <input
                 id="tx-search"
+                ref={searchRef}
                 type="text"
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 placeholder="Search title..."
+                autoComplete="off"
               />
             </div>
           </div>
 
           <div className="filter-field">
             <label htmlFor="tx-category">Category</label>
-            <select id="tx-category" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+            <select
+              id="tx-category"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
               <option value="All">All Categories</option>
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
+              {categoryOptions.map((category) => (
+                <option key={category} value={category}>
+                  {category}
                 </option>
               ))}
             </select>
@@ -82,12 +88,26 @@ export default function Transactions({ expenses = [], onEdit, onDelete }) {
 
           <div className="filter-field">
             <label htmlFor="tx-start">Start date</label>
-            <input id="tx-start" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            <input
+              id="tx-start"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby={dateError ? 'tx-date-error' : undefined}
+            />
           </div>
 
           <div className="filter-field">
             <label htmlFor="tx-end">End date</label>
-            <input id="tx-end" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            <input
+              id="tx-end"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              aria-invalid={Boolean(dateError)}
+              aria-describedby={dateError ? 'tx-date-error' : undefined}
+            />
           </div>
 
           <div className="filter-actions">
@@ -98,14 +118,50 @@ export default function Transactions({ expenses = [], onEdit, onDelete }) {
           </div>
         </div>
 
-        {invalidRange && (
-          <p className="field-error">Start date cannot be after end date. Showing no results for this range.</p>
+        <p className="filter-hint">Leave one date empty for an open-ended range.</p>
+
+        {dateError && (
+          <p id="tx-date-error" className="field-error" role="alert">
+            {dateError} Adjust the dates or clear the filters.
+          </p>
         )}
 
-        {expenses.length === 0 ? (
+        {hasExpenses && !dateError && (
+          <p className="results-summary" aria-live="polite">
+            Showing {filtered.length} of {expenses.length}{' '}
+            {expenses.length === 1 ? 'transaction' : 'transactions'}
+          </p>
+        )}
+
+        {!hasExpenses ? (
           <p className="muted">No expenses yet. Use “Add Expense” to create one.</p>
+        ) : dateError ? (
+          <div className="empty-state">
+            <AlertTriangle size={28} className="empty-state-icon" aria-hidden="true" />
+            <p className="empty-state-title">Invalid date filter</p>
+            <p className="empty-state-text">
+              {dateError} Fix the dates or clear the filters to see your transactions.
+            </p>
+            <div className="empty-state-actions">
+              <button type="button" className="btn-secondary" onClick={clearFilters}>
+                Clear filters
+              </button>
+            </div>
+          </div>
         ) : filtered.length === 0 ? (
-          <p className="muted">No transactions match your filters.</p>
+          <div className="empty-state">
+            <Search size={28} className="empty-state-icon" aria-hidden="true" />
+            <p className="empty-state-title">No matching transactions</p>
+            <p className="empty-state-text">
+              No transactions match your search and filters. Try different values or clear the
+              filters.
+            </p>
+            <div className="empty-state-actions">
+              <button type="button" className="btn-secondary" onClick={clearFilters}>
+                Clear filters
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="table-wrap">
             <table className="data-table">
