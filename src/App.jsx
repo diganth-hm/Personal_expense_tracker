@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import Sidebar from './components/Navbar'
@@ -18,6 +18,13 @@ function AppShell() {
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingExpense, setEditingExpense] = useState(null)
   const [deleteTargetId, setDeleteTargetId] = useState(null)
+  const formPanelRef = useRef(null)
+
+  useEffect(() => {
+    if ((showAddForm || editingExpense) && formPanelRef.current) {
+      formPanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [showAddForm, editingExpense])
 
   const pageTitle = useMemo(() => {
     if (location.pathname === '/transactions') return 'Transactions'
@@ -82,7 +89,7 @@ function AppShell() {
         </header>
 
         {(showAddForm || editingExpense) && (
-          <div className="form-panel">
+          <div className="form-panel" ref={formPanelRef}>
             <ExpenseForm
               key={editingExpense ? editingExpense.id : 'new'}
               initialValues={editingExpense}
