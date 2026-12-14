@@ -574,3 +574,27 @@
   margin: 6px 0 0;
   font-size: 0.9rem;
 }
+
+/* Reports: keep charts inside their grid cells and readable on narrow screens. */
+.reports-grid > .panel {
+  min-width: 0;
+}
+
+.chart-wrap {
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .reports-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .legend-item {
+    grid-template-columns: 12px 1fr;
+  }
+
+  .legend-value {
+    grid-column: 2;
+    text-align: left;
+  }
+}
